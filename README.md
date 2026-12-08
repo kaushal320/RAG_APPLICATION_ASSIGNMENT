@@ -1,24 +1,73 @@
 # Document Ingestion and Conversational RAG API
 
-FastAPI, Qdrant, Redis, MongoDB Atlas, Sentence Transformers (all-MiniLM-L6-v2) and Groq. Custom RAG, no chain libraries.
+A FastAPI backend with two REST APIs: document ingestion and conversational RAG with interview booking.
 
-## Run (Python 3.10+)
-Create a free Qdrant Cloud cluster , a free Redis Cloud database and a MongoDB Atlas cluster for the `.env` values.
+**Stack:** FastAPI, Qdrant, MongoDB Atlas, Redis, Sentence Transformers (all-MiniLM-L6-v2), Groq (openai/gpt-oss-120b)
 
-    python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+## Task checklist
+
+### 1. Document Ingestion API (`POST /documents`)
+- [x] Upload `.pdf` or `.txt` files
+- [x] Extract text and apply a selectable chunking strategy: `fixed` or `recursive`
+- [x] Generate embeddings and store them in Qdrant
+- [x] Save document metadata in MongoDB
+
+### 2. Conversational RAG API (`POST /chat`)
+- [x] Custom RAG, without `RetrievalQAChain`
+- [x] Chat memory in Redis
+- [x] Multi-turn queries
+- [x] Interview booking (name, email, date, time) using an LLM
+- [x] Booking information stored in MongoDB
+
+## Setup
+Requires Python 3.10+, plus Qdrant Cloud, Redis Cloud, MongoDB Atlas and Groq accounts.
+
+    python -m venv venv
+    venv\Scripts\activate          # Linux/macOS: source venv/bin/activate
     pip install -r requirements.txt
-    cp .env.example .env    # fill in your keys and URLs
+    copy .env.example .env         # Linux/macOS: cp; then fill in your values
     uvicorn app.main:app --reload
 
-## Use
-    curl -F "file=@sample.pdf" -F "strategy=sentence" localhost:8000/documents
-    curl -H "Content-Type: application/json" -d '{"session_id":"s1","message":"What is this document about?"}' localhost:8000/chat
-    curl -H "Content-Type: application/json" -d '{"session_id":"s1","message":"Book an interview"}' localhost:8000/chat
+API docs: http://localhost:8000/docs
 
-## Design
-- Chunking: `fixed` (800 characters, 100 overlap) or `sentence` (whole sentences).
-- Multi-turn: history lives in Redis; follow-ups are rewritten before retrieval.
-- Booking: the LLM extracts fields, Pydantic validates them, MongoDB stores them.
+## How it works
+- **Ingestion:** file → text → chunks → embeddings → Qdrant, with metadata in MongoDB.
+- **Chunking:** `fixed` splits by character count with overlap. `recursive` splits by paragraphs, lines, sentences, then words.
+- **Chat:** history is read from Redis, follow-ups are rewritten, relevant chunks are retrieved and the LLM answers.
+- **Booking:** the LLM extracts the details, Pydantic validates them and MongoDB stores them.
+
+## Screenshots
+
+### Document upload
+**Fixed chunking**
+
+![Upload fixed](screenshots/upload-fixed.png)
+
+**Recursive chunking**
+
+![Upload recursive](screenshots/upload-recursive.png)
+
+### Vectors in Qdrant
+**Fixed chunking**
+
+![Qdrant fixed](screenshots/qdrant-fixed.png)
+
+**Recursive chunking**
+
+![Qdrant recursive](screenshots/qdrant-recursive.png)
+
+### Metadata in MongoDB
+![Metadata](screenshots/metadata.png)
+
+### Multi-turn chat
+![Chat](screenshots/chat.png)
+
+### Chat memory in Redis
+![Redis](screenshots/redis.png)
+
+### Interview booking
+![Booking request](screenshots/booking.png)
+![Stored booking](screenshots/booking-db.png)
 
 ## Limitations
-No authentication, tests or OCR for scanned PDFs. A failed database write can leave orphan vectors.
+No authentication, automated tests or OCR for scanned PDFs.
