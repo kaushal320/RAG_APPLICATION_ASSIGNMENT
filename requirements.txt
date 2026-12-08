@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic-settings
+pydantic[email]
+pymongo[srv]
+pypdf
+sentence-transformers
+qdrant-client
+redis
+groq
